@@ -338,6 +338,33 @@ class NotificationsControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test a successful attempt after a refused attempt for the same payment.
+	 *
+	 * @link https://github.com/pronamic/wp-pronamic-pay-adyen/issues/1
+	 */
+	public function test_successful_attempt_after_refused_attempt() {
+		$payment = $this->create_payment( $this->create_config( $this->hmac_key ) );
+
+		$refused = [
+			'pspReference' => '1234567890123456',
+			'success'      => 'false',
+		];
+
+		$this->post_notification( $this->get_notification_json( $payment, $this->hmac_key, $refused ) );
+
+		$payment = get_pronamic_payment( $payment->get_id() );
+
+		$this->assertEquals( PaymentStatus::FAILURE, $payment->get_status() );
+
+		$this->post_notification( $this->get_notification_json( $payment, $this->hmac_key ) );
+
+		$payment = get_pronamic_payment( $payment->get_id() );
+
+		$this->assertEquals( PaymentStatus::SUCCESS, $payment->get_status() );
+		$this->assertEquals( '9313547924770610', $payment->get_transaction_id() );
+	}
+
+	/**
 	 * Test notifications that do not match the payment.
 	 *
 	 * @dataProvider provider_mismatch

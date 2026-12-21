@@ -318,9 +318,7 @@ class NotificationsController {
 			return;
 		}
 
-		if ( null === $payment->get_transaction_id() || '' === $payment->get_transaction_id() ) {
-			$payment->set_transaction_id( $item->get_psp_reference() );
-		}
+		$payment->set_transaction_id( $item->get_psp_reference() );
 
 		$payment->set_status( $item->is_success() ? PaymentStatus::SUCCESS : PaymentStatus::FAILURE );
 
@@ -357,7 +355,9 @@ class NotificationsController {
 
 		$transaction_id = (string) $payment->get_transaction_id();
 
-		if ( '' !== $transaction_id && $item->get_psp_reference() !== $transaction_id ) {
+		$is_attempt_ended = \in_array( $payment->get_status(), [ PaymentStatus::CANCELLED, PaymentStatus::EXPIRED, PaymentStatus::FAILURE ], true );
+
+		if ( ! $is_attempt_ended && '' !== $transaction_id && $item->get_psp_reference() !== $transaction_id ) {
 			return sprintf(
 				/* translators: 1: notification PSP reference, 2: payment transaction ID */
 				__( 'PSP reference `%1$s` does not match `%2$s`.', 'pronamic_ideal' ),

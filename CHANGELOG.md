@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased][unreleased]
 
+### Fixed
+
+- A successful payment attempt after a failed, cancelled or expired attempt is no longer ignored ([#49](https://github.com/pronamic/wp-pronamic-pay-adyen/pull/49)).
+- A successful payment attempt is no longer ignored while another attempt of the same payment is still open.
+- A late response of another payment attempt no longer overwrites the status of a successful payment.
+
 ## [5.1.0] - 2026-11-02
 
 ### Composer

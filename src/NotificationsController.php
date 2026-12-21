@@ -355,9 +355,23 @@ class NotificationsController {
 
 		$transaction_id = (string) $payment->get_transaction_id();
 
-		$is_attempt_ended = \in_array( $payment->get_status(), [ PaymentStatus::CANCELLED, PaymentStatus::EXPIRED, PaymentStatus::FAILURE ], true );
+		/**
+		 * A payment can have multiple attempts, each with its own PSP reference.
+		 *
+		 * An ended attempt can be replaced by any new attempt, an open attempt
+		 * only by a successful one.
+		 *
+		 * @link https://github.com/pronamic/wp-pronamic-pay-adyen/issues/1
+		 */
+		$replaceable_statuses = [ PaymentStatus::CANCELLED, PaymentStatus::EXPIRED, PaymentStatus::FAILURE ];
 
-		if ( ! $is_attempt_ended && '' !== $transaction_id && $item->get_psp_reference() !== $transaction_id ) {
+		if ( $item->is_success() ) {
+			$replaceable_statuses[] = PaymentStatus::OPEN;
+		}
+
+		$is_replaceable = \in_array( $payment->get_status(), $replaceable_statuses, true );
+
+		if ( ! $is_replaceable && '' !== $transaction_id && $item->get_psp_reference() !== $transaction_id ) {
 			return sprintf(
 				/* translators: 1: notification PSP reference, 2: payment transaction ID */
 				__( 'PSP reference `%1$s` does not match `%2$s`.', 'pronamic_ideal' ),

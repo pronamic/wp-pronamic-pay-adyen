@@ -12,6 +12,7 @@ namespace Pronamic\WordPress\Pay\Gateways\Adyen;
 
 use Pronamic\WordPress\Pay\Payments\FailureReason;
 use Pronamic\WordPress\Pay\Payments\Payment;
+use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 
 /**
  * Payment response helper class
@@ -45,6 +46,14 @@ class PaymentResponseHelper {
 		}
 
 		$payment->add_note( $note );
+
+		/**
+		 * A payment can have multiple attempts, a late response of another
+		 * attempt should not overwrite a successful payment.
+		 */
+		if ( PaymentStatus::SUCCESS === $payment->get_status() ) {
+			return;
+		}
 
 		// PSP reference.
 		$psp_reference = $response->get_psp_reference();

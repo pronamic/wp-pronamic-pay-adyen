@@ -365,6 +365,44 @@ class NotificationsControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test attempts with another PSP reference than the stored attempt.
+	 *
+	 * @dataProvider provider_other_attempt
+	 * @param string $status                  Payment status.
+	 * @param string $success                 Notification success.
+	 * @param string $expected_status         Expected payment status.
+	 * @param string $expected_transaction_id Expected transaction ID.
+	 */
+	public function test_other_attempt( $status, $success, $expected_status, $expected_transaction_id ) {
+		$payment = $this->create_payment( $this->create_config( $this->hmac_key ) );
+
+		$payment->set_transaction_id( '1234567890123456' );
+		$payment->set_status( $status );
+		$payment->save();
+
+		$this->post_notification( $this->get_notification_json( $payment, $this->hmac_key, [ 'success' => $success ] ) );
+
+		$payment = get_pronamic_payment( $payment->get_id() );
+
+		$this->assertEquals( $expected_status, $payment->get_status() );
+		$this->assertEquals( $expected_transaction_id, $payment->get_transaction_id() );
+	}
+
+	/**
+	 * Other attempt provider.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public static function provider_other_attempt() {
+		return [
+			'successful attempt while stored attempt is open' => [ PaymentStatus::OPEN, 'true', PaymentStatus::SUCCESS, '9313547924770610' ],
+			'refused attempt while stored attempt is open' => [ PaymentStatus::OPEN, 'false', PaymentStatus::OPEN, '1234567890123456' ],
+			'refused attempt after successful attempt'     => [ PaymentStatus::SUCCESS, 'false', PaymentStatus::SUCCESS, '1234567890123456' ],
+			'successful attempt after refund'              => [ PaymentStatus::REFUNDED, 'true', PaymentStatus::REFUNDED, '1234567890123456' ],
+		];
+	}
+
+	/**
 	 * Test notifications that do not match the payment.
 	 *
 	 * @dataProvider provider_mismatch
@@ -408,7 +446,6 @@ class NotificationsControllerTest extends WP_UnitTestCase {
 				],
 			],
 			'merchant account' => [ [ 'merchantAccountCode' => 'OtherMerchant' ] ],
-			'psp reference'    => [ [ 'pspReference' => '1234567890123456' ] ],
 		];
 	}
 

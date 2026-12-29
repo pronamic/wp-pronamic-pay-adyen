@@ -57,6 +57,11 @@ class ReturnController {
 						'type'        => 'integer',
 						'required'    => true,
 					],
+					'key'            => [
+						'description' => __( 'Payment key.', 'pronamic_ideal' ),
+						'type'        => 'string',
+						'required'    => false,
+					],
 					'sessionId'      => [
 						'description' => __( 'The unique identifier for the shopper\'s payment session.', 'pronamic_ideal' ),
 						'type'        => 'string',
@@ -179,6 +184,13 @@ class ReturnController {
 			);
 		}
 
+		// Payment key, the webhook updates the payment status if the key is not valid.
+		$key = (string) $request->get_param( 'key' );
+
+		if ( '' === (string) $payment->key || ! \hash_equals( (string) $payment->key, $key ) ) {
+			return new \WP_REST_Response( null, 303, [ 'Location' => \home_url( '/' ) ] );
+		}
+
 		// Gateway.
 		$config_id = $payment->get_config_id();
 
@@ -218,7 +230,11 @@ class ReturnController {
 			try {
 				$payment_details_response = $gateway->client->request_payment_details( $payment_details_request );
 
-				PaymentResponseHelper::update_payment( $payment, $payment_details_response );
+				if ( $gateway->get_payment_reference( $payment ) === $payment_details_response->get_merchant_reference() ) {
+					PaymentResponseHelper::update_payment( $payment, $payment_details_response );
+				} else {
+					$payment->add_note( \__( 'The merchant reference in the Adyen payment details response does not match this payment, awaiting the webhook to update payment status.', 'pronamic_ideal' ) );
+				}
 			} catch ( \Exception $e ) {
 				return new WP_Error(
 					'pronamic-pay-adyen-payment-details-exception',

@@ -22,6 +22,10 @@
 				"Refused"
 			]
 		},
+		"merchantReference": {
+			"type": "string",
+			"description": "The reference used during the /payments request."
+		},
 		"pspReference": {
 			"type": "string",
 			"description": "Adyen's 16-character string reference associated with the transaction/request. This value is globally unique; quote it when communicating with us about this request.",

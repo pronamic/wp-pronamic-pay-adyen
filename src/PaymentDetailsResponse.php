@@ -21,6 +21,22 @@ use JsonSchema\Validator;
  */
 class PaymentDetailsResponse extends AbstractPaymentResponse {
 	/**
+	 * The reference used during the `/payments` request.
+	 *
+	 * @var string|null
+	 */
+	private $merchant_reference;
+
+	/**
+	 * Get merchant reference.
+	 *
+	 * @return string|null
+	 */
+	public function get_merchant_reference() {
+		return $this->merchant_reference;
+	}
+
+	/**
 	 * Create payment details response from object.
 	 *
 	 * @param object $value Object.
@@ -45,6 +61,8 @@ class PaymentDetailsResponse extends AbstractPaymentResponse {
 		$payment_response->result_code    = $data->get_property( 'resultCode' );
 		$payment_response->refusal_reason = $data->get_property( 'refusalReason' );
 		$payment_response->psp_reference  = $data->get_property( 'pspReference' );
+
+		$payment_response->merchant_reference = $data->get_property( 'merchantReference' );
 
 		$payment_response->set_original_object( $value );
 

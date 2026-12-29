@@ -181,8 +181,8 @@ class Gateway extends Core_Gateway {
 		$payment_request = new PaymentRequest(
 			AmountTransformer::transform( $payment->get_total_amount() ),
 			$this->config->get_merchant_account(),
-			\sprintf( '%s-%s-%s', \get_current_network_id(), \get_current_blog_id(), $payment_id ),
-			$this->get_payment_return_url( $payment_id ),
+			$this->get_payment_reference( $payment ),
+			$this->get_payment_return_url( $payment ),
 			new PaymentMethodDetails( $payment_method_type )
 		);
 
@@ -219,13 +219,27 @@ class Gateway extends Core_Gateway {
 	}
 
 	/**
-	 * Get payment return URL.
+	 * Get payment reference.
 	 *
-	 * @param string $payment_id Payment ID.
+	 * @param Payment $payment Payment.
 	 * @return string
 	 */
-	private function get_payment_return_url( $payment_id ) {
-		return \rest_url( Integration::REST_ROUTE_NAMESPACE . '/return/' . $payment_id );
+	public function get_payment_reference( Payment $payment ) {
+		return \sprintf( '%s-%s-%s', \get_current_network_id(), \get_current_blog_id(), $payment->get_id() );
+	}
+
+	/**
+	 * Get payment return URL.
+	 *
+	 * @param Payment $payment Payment.
+	 * @return string
+	 */
+	private function get_payment_return_url( Payment $payment ) {
+		return \add_query_arg(
+			'key',
+			\rawurlencode( (string) $payment->key ),
+			\rest_url( Integration::REST_ROUTE_NAMESPACE . '/return/' . $payment->get_id() )
+		);
 	}
 
 	/**
@@ -273,8 +287,8 @@ class Gateway extends Core_Gateway {
 		$request = new PaymentSessionRequest(
 			AmountTransformer::transform( $payment->get_total_amount() ),
 			$this->config->get_merchant_account(),
-			\sprintf( '%s-%s-%s', \get_current_network_id(), \get_current_blog_id(), $payment_id ),
-			$this->get_payment_return_url( $payment_id )
+			$this->get_payment_reference( $payment ),
+			$this->get_payment_return_url( $payment )
 		);
 
 		PaymentRequestHelper::complement( $payment, $request, $this->config );

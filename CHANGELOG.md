@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased][unreleased]
 
+### Fixed
+
+- The return URL now contains the payment key, return requests without a valid key redirect to the home page ([#51](https://github.com/pronamic/wp-pronamic-pay-adyen/issues/51)).
+- The payment details response only updates the payment when the merchant reference matches ([#51](https://github.com/pronamic/wp-pronamic-pay-adyen/issues/51)).
+
 ## [5.1.1] - 2026-12-21
 
 ### Fixed
